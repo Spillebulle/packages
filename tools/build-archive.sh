@@ -157,7 +157,7 @@ done < <(find "$incoming" -name "*.rpm" -print0)
 echo "==> $found .rpm"
 [ "$found" -gt 0 ] || { echo "no .rpm files in $incoming" >&2; exit 1; }
 
-# The key is generated without a passphrase, deliberately: see README.md. So
+# The key is generated without a passphrase, deliberately: see docs/maintaining.md. So
 # this needs no agent, no loopback pinentry and no secret on a command line.
 rpmsign --define "_gpg_name $key" \
         --define "_gpg_digest_algo sha256" \

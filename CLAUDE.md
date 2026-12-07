@@ -34,7 +34,7 @@ When a question here has an answer there, take it.
 - **No passphrase on the key, no expiry on the key.** A passphrase stored in
   the same secret store as the key it protects is theatre; an expiry date is a
   scheduled outage on every machine that added the archive, on a date nobody
-  remembers. Both are written down in `README.md` so the next person does not
+  remembers. Both are written down in `docs/maintaining.md` so the next person does not
   "fix" them.
 - **A pacman repository named `spillebulle`**, under `arch/$arch/`, with every
   package and the database signed (`SigLevel = Required DatabaseRequired`).

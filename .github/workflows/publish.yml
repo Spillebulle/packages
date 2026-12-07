@@ -85,7 +85,7 @@ jobs:
         run: |
           set -eu
           if [ -z "${ARCHIVE_SIGNING_KEY:-}" ]; then
-            echo "ARCHIVE_SIGNING_KEY is not set; see README.md" >&2
+            echo "ARCHIVE_SIGNING_KEY is not set; see docs/maintaining.md" >&2
             exit 1
           fi
           printf '%s' "$ARCHIVE_SIGNING_KEY" | gpg --batch --import
