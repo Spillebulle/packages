@@ -1,17 +1,35 @@
-# Spillebulle packages
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/banner-paper.png">
+    <img src="docs/images/banner.png" alt="Packages" width="800">
+  </picture>
+</p>
 
-The apt, rpm and pacman archive for the desktop applications: **Brokey**, **Muster**, **Umber**,
-and whatever comes next. Adding it is two commands, once, and from then on the
-system package manager keeps every one of them up to date the way it keeps
-everything else up to date.
+<p align="center">The apt, rpm and pacman archive that keeps the Spillebulle desktop apps <b>up to date</b> through your system's own updates.</p>
 
-This is infrastructure rather than an application, so it does not follow the
-README shape in `Design-Principles/STYLE-GUIDE.md` §17.1. The rule it does
-follow is §18, which is where the reasoning behind the whole arrangement lives.
+| App | What it is |
+|---|---|
+| [Brokey](https://github.com/Spillebulle/Brokey) | One store for every way a machine gets software |
+| [Heft](https://github.com/Spillebulle/Heft) | Disk space analyser that shows what is taking up your drives |
+| [Muster](https://github.com/Spillebulle/Muster) | Network scanner for the network this machine is on |
+| [Umber](https://github.com/Spillebulle/Umber) | A painting app built for latency |
+| [Windup](https://github.com/Spillebulle/Windup) | Small tools behind a hotkey: clipboard history, plain-text paste, screenshots |
 
-Published at **https://spillebulle.github.io/packages/**.
+## Download
 
-## Adding it
+**Published at** [spillebulle.github.io/packages](https://spillebulle.github.io/packages/), always the newest release of each app.
+
+| App | apt (`.deb`) | dnf (`.rpm`) | pacman |
+|---|---|---|---|
+| Brokey | `brokey` | `brokey` | `brokey-bin` |
+| Heft | `heft` | `heft` | `heft-bin` |
+| Muster | `muster` | `muster` | `muster-bin` |
+| Umber | `umber` | `umber` | `umber-bin` |
+| Windup | `windup` | `windup` | `windup-bin` |
+
+The apt and rpm halves carry x86-64 and ARM64 (Windup x86-64 only); the pacman half is x86-64.
+
+## Install
 
 Debian, Ubuntu, Mint, Pop!\_OS:
 
@@ -41,11 +59,6 @@ printf '\n[spillebulle]\nInclude = /etc/pacman.d/spillebulle\n' | sudo tee -a /e
 sudo pacman -Sy
 ```
 
-Then `sudo pacman -S muster-bin` (or `umber-bin`, `brokey-bin`, `windup-bin`),
-and `sudo pacman -Syu` keeps them current with everything else. To opt out,
-delete the `[spillebulle]` section and `/etc/pacman.d/spillebulle`, and
-`sudo touch /etc/pacman.d/spillebulle.disabled`.
-
 Fedora, RHEL, openSUSE:
 
 ```sh
@@ -61,111 +74,42 @@ gpgkey=https://spillebulle.github.io/packages/spillebulle-archive.asc
 EOF
 ```
 
-**Nobody has to do either of these.** Every application's own `.deb` and `.rpm`
-carries the key and writes the source itself on install, so the ordinary route,
-downloading one package from a release page, ends with a machine that upgrades
-by itself afterwards. The commands above are for adding the archive first and
-installing from it, and for a machine that installed a package from before the
-archive existed.
-
-To opt out on a machine, delete the source and leave a marker so no package
-puts it back:
-
-```sh
-sudo rm /etc/apt/sources.list.d/spillebulle.sources
-sudo touch /etc/apt/sources.list.d/spillebulle.sources.disabled
-```
+Then install an app by its name from the table (`sudo apt install umber`, `sudo dnf install umber`,
+`sudo pacman -S umber-bin`), and the system's updates keep it current. You rarely need the commands above: every app's
+`.deb`, `.rpm` and Arch package adds the archive itself on install, as [`ENROLMENT.md`](ENROLMENT.md) describes.
 
 ## How it works
 
-`tools/build-archive.sh` takes a directory of `.deb` and `.rpm` files and
-writes the whole site. `.github/workflows/publish.yml` runs it, having first
-downloaded the newest release of every repository in `projects`.
+Every publish rebuilds the whole site from the newest release of each repository in [`projects`](projects) and
+replaces what GitHub Pages serves, so nothing is stored and old versions prune themselves. The details, and running it
+by hand, are in [`docs/maintaining.md`](docs/maintaining.md).
 
-**The archive holds no state.** Nothing is committed, nothing is incremental,
-and no package file ever enters git: every publish rebuilds the site from the
-current newest release of each project and replaces what Pages is serving.
-That keeps the repository small, keeps the archive reproducible from a cold
-start, and means "prune the old versions" is not a job anybody has to remember.
-It also means the answer to any doubt about the archive is to run the workflow
-again.
+## Signed and checked
 
-The apt half is a [flat repository](https://wiki.debian.org/DebianRepository/Format#Flat_Repository_Format):
-packages and index in one directory, no `dists/`, no components, a bare `./`
-where a suite would go. The rpm half is `createrepo_c` output. Both are signed
-with the same key, and on the rpm side the packages are signed individually as
-well, so a `.rpm` handed to somebody outside the archive still carries a
-signature.
+The apt, rpm and pacman indexes are signed with one key, and each `.rpm` is signed too. Before deploying, the workflow
+points Debian, Fedora and Arch containers at the built site, so a broken signature or index fails the job instead of
+reaching a machine.
 
-Before anything is deployed, the workflow serves the built site on the loopback
-and points a Debian container and a Fedora container at it: add the key, add
-the source, refuse anything that does not verify, resolve an install. A broken
-signature or a malformed index fails the job rather than reaching a machine.
+## Opting out
 
-### Running it by hand
-
-The script is meant to be runnable on any Debian-ish box, because a release
-process only a robot can run cannot be rehearsed:
-
-```sh
-sudo apt install dpkg-dev apt-utils createrepo-c rpm
-gpg --quick-generate-key "Test archive <test@example.com>" default default never
-ARCHIVE_KEY_ID=<the fingerprint> tools/build-archive.sh ~/Downloads /tmp/site
-python3 -m http.server -d /tmp/site 8000
-```
-
-## Setting it up
-
-Four things, once.
-
-**1. The signing key.** RSA 4096, no expiry, and **no passphrase**:
-
-```sh
-gpg --quick-generate-key "Spillebulle archive <spillebulle@gmail.com>" rsa4096 sign never
-gpg --export-secret-keys --armor <fingerprint> > archive-key.asc
-```
-
-No passphrase is deliberate. The private key lives in exactly one place, this
-repository's secrets, and a passphrase stored beside the key it protects is
-theatre rather than security. What guards it is that the secret is readable
-only by workflows in this repository. It also makes `rpmsign` work without an
-agent, a loopback pinentry or a secret on a command line.
-
-No expiry is also deliberate. An expiry date on an archive key is a scheduled
-outage on every machine that has added the archive, arriving without warning
-on a date nobody remembers. Rotating it is possible and unpleasant, so keep the
-private key backed up somewhere that is not a laptop.
-
-**2. The secret.** Paste `archive-key.asc` whole into `ARCHIVE_SIGNING_KEY`
-under this repository's Actions secrets, then delete the file. Nothing else
-needs it, and no other repository ever gets it.
-
-**3. Pages.** Settings, Pages, Source: **GitHub Actions**. Not a branch: the
-site is an artifact, not a checkout.
-
-**4. The dispatch token.** A fine-grained personal access token whose only
-permission is **Contents: read and write** on `Spillebulle/packages`, saved as
-`ARCHIVE_DISPATCH_TOKEN` in each application's repository. That is what lets a
-release say "there is a new package" and nothing else. Its counterpart is the
-step at the end of each `release.yml`.
+| System | Remove the source and keep it removed |
+|---|---|
+| Debian, Ubuntu | `sudo rm /etc/apt/sources.list.d/spillebulle.sources && sudo touch /etc/apt/sources.list.d/spillebulle.sources.disabled` |
+| Arch | Delete the `[spillebulle]` section of `/etc/pacman.conf` and `/etc/pacman.d/spillebulle`, then `sudo touch /etc/pacman.d/spillebulle.disabled` |
 
 ## Adding a project
 
-1. Add its repository to `projects`. It can be listed before its first
-   release, or while it is private: the publish skips it with a warning until
-   it has a public release, because this workflow reads releases with its own
-   token, which sees public repositories only.
-2. Give the repository the `ARCHIVE_DISPATCH_TOKEN` secret.
-3. Copy the "Tell the archive" step from Muster's `release.yml` into its own.
-4. Have its `.deb`, `.rpm` and Arch package enrol the machine exactly as
-   [`ENROLMENT.md`](ENROLMENT.md) says, with `packaging/linux/spillebulle-archive.asc`
-   copied across from Muster. Its Arch package is attached to each release as
-   `<app>-bin-<version>-1-x86_64.pkg.tar.zst`.
-5. Run this workflow by hand once, and read what the two verify steps say.
+List its repository in [`projects`](projects), give it the dispatch token and the "Tell the archive" release step, and
+have its packages enrol the machine as [`ENROLMENT.md`](ENROLMENT.md) says. The steps and the one-time setup of the
+key, secrets and Pages are in [`docs/maintaining.md`](docs/maintaining.md).
 
-## What this is not
+## Credits
 
-Not Flathub, not the AUR, not Debian proper, not Fedora proper. Those are other
-people's archives with other people's review queues, and the reasoning about
-which of them is worth entering is in `Design-Principles/STYLE-GUIDE.md` §18.
-This is the one that is entirely ours and takes an afternoon.
+| What | By | Licence |
+|---|---|---|
+| [Archivo](https://github.com/Omnibus-Type/Archivo), the typeface in the banner | Omnibus-Type | SIL Open Font License 1.1 |
+| [Lucide](https://lucide.dev), the `archive` icon in the mark | Lucide Contributors | ISC |
+
+## Licence
+
+No licence has been chosen for this repository yet, so there is no LICENSE file.
