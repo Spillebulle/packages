@@ -112,4 +112,4 @@ key, secrets and Pages are in [`docs/maintaining.md`](docs/maintaining.md).
 
 ## Licence
 
-No licence has been chosen for this repository yet, so there is no LICENSE file.
+GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
